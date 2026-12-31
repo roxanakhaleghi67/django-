@@ -1,0 +1,83 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تختهٔ کارها</title>
+<style>
+  :root{--bg:#0b1020;--bg2:#0e1530;--card:#131a33;--line:rgba(255,255,255,.09);--txt:#e9ecf6;--muted:#9aa3c0;
+    --brand:#6a8cff;--brand2:#b06bff;--ok:#39d98a;--warn:#ffc857;--radius:16px;--maxw:1050px}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--txt);font-family:Tahoma,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.7;
+    background:radial-gradient(900px 500px at 100% -10%,rgba(176,107,255,.16),transparent 60%),
+      radial-gradient(800px 460px at -10% 0%,rgba(106,140,255,.18),transparent 55%),var(--bg)}
+  a{color:var(--brand);text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+  header{padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:18px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+  .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#08122b;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:860px){.board{grid-template-columns:1fr}}
+  .col{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .col h2{margin:0 0 12px;font-size:15px;color:var(--muted);display:flex;justify-content:space-between}
+  .task{background:#0a0f22;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:10px}
+  .task .t{font-size:14.5px;font-weight:600}
+  .task .n{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .mini{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--txt);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .mini:hover{border-color:var(--brand);color:var(--brand)}
+  .pri{border-radius:999px;padding:1px 9px;font-size:11px;border:1px solid var(--line)}
+  .pri.high{color:#fb7185;border-color:rgba(251,113,133,.5)}
+  .pri.medium{color:var(--warn);border-color:rgba(255,200,87,.5)}
+  .pri.low{color:var(--ok);border-color:rgba(57,217,138,.5)}
+  form.new{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  form.new input,form.new select,form.new button{font:inherit;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0a0f22;color:var(--txt)}
+  form.new input{flex:1;min-width:220px}
+  form.new button{background:linear-gradient(120deg,var(--brand),var(--brand2));color:#08122b;font-weight:700;border:none;cursor:pointer}
+  footer{margin-top:26px;padding:16px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="logo"><span class="mark">T</span><span>TaskBoard · جنگو</span></div>
+  <div>{{ total }} کار · <a href="/api/tasks/">API</a> · <a href="/admin/">ادمین</a></div>
+</div></header>
+
+<main class="wrap">
+  <form class="new" method="post" action="{% url 'board:create' %}">
+    {% csrf_token %}
+    <input type="text" name="title" placeholder="کار تازه…" required maxlength="200">
+    <select name="priority">
+      <option value="low">کم</option>
+      <option value="medium" selected>متوسط</option>
+      <option value="high">زیاد</option>
+    </select>
+    <button type="submit">افزودن</button>
+  </form>
+
+  <div class="board">
+    {% for col in columns %}
+      <section class="col">
+        <h2><span>{{ col.label }}</span><span>{{ col.tasks|length }}</span></h2>
+        {% for task in col.tasks %}
+          <article class="task">
+            <div class="t">{{ task.title }} <span class="pri {{ task.priority }}">{{ task.get_priority_display }}</span></div>
+            {% if task.notes %}<div class="n">{{ task.notes }}</div>{% endif %}
+            <div class="acts">
+              <form method="post" action="{% url 'board:advance' task.pk %}">{% csrf_token %}<button class="mini" type="submit">جابه‌جایی ←</button></form>
+              <form method="post" action="{% url 'board:delete' task.pk %}">{% csrf_token %}<button class="mini" type="submit">حذف</button></form>
+            </div>
+          </article>
+        {% empty %}
+          <p style="color:var(--muted);font-size:13px">خالی است.</p>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </div>
+
+  <footer>Django · SQLite · بدون وابستگی فرانت‌اند · MIT © 2026 Roksana Khaleghi</footer>
+</main>
+</body>
+</html>

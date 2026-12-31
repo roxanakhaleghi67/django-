@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskBoard · پیش‌نمایش استاتیک جنگو</title>
+<meta name="description" content="Static client-side preview of a Django 5 RTL kanban TaskBoard.">
+<style>
+  :root{--bg:#0b1020;--bg2:#0e1530;--card:#131a33;--line:rgba(255,255,255,.09);--txt:#e9ecf6;--muted:#9aa3c0;
+    --brand:#6a8cff;--brand2:#b06bff;--ok:#39d98a;--warn:#ffc857;--radius:16px;--maxw:1050px}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--txt);font-family:Tahoma,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.7;
+    background:radial-gradient(900px 500px at 100% -10%,rgba(176,107,255,.16),transparent 60%),
+      radial-gradient(800px 460px at -10% 0%,rgba(106,140,255,.18),transparent 55%),var(--bg)}
+  a{color:var(--brand);text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+  header{padding:22px 0 12px;border-bottom:1px solid var(--line)}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+  .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#08122b;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .banner{margin:14px 0;border:1px solid rgba(255,200,87,.4);background:rgba(255,200,87,.08);color:var(--warn);
+    border-radius:12px;padding:10px 14px;font-size:13.5px}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+  @media(max-width:860px){.board{grid-template-columns:1fr}}
+  .col{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .col h2{margin:0 0 12px;font-size:15px;color:var(--muted);display:flex;justify-content:space-between}
+  .task{background:#0a0f22;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:10px}
+  .task .t{font-size:14.5px;font-weight:600}
+  .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .mini{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--txt);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .mini:hover{border-color:var(--brand);color:var(--brand)}
+  .pri{border-radius:999px;padding:1px 9px;font-size:11px;border:1px solid var(--line)}
+  .pri.high{color:#fb7185;border-color:rgba(251,113,133,.5)}.pri.medium{color:var(--warn);border-color:rgba(255,200,87,.5)}.pri.low{color:var(--ok);border-color:rgba(57,217,138,.5)}
+  form.new{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  form.new input,form.new select,form.new button{font:inherit;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0a0f22;color:var(--txt)}
+  form.new input{flex:1;min-width:200px}
+  form.new button{background:linear-gradient(120deg,var(--brand),var(--brand2));color:#08122b;font-weight:700;border:none;cursor:pointer}
+  footer{margin-top:26px;padding:16px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="logo"><span class="mark">T</span><span>TaskBoard · جنگو</span></div>
+  <div><a href="https://github.com/roxanakhaleghi67/django-">GitHub ↗</a></div>
+</div></header>
+<main class="wrap">
+  <div class="banner">این یک پیش‌نمایش استاتیک از رابط کاربری است (GitHub Pages فقط فایل ثابت سرو می‌کند). اپ واقعی جنگو با دستورهای README و SQLite اجرا می‌شود. اینجا کارها در حافظهٔ مرورگر ذخیره می‌شوند.</div>
+
+  <form class="new" id="form">
+    <input type="text" id="title" placeholder="کار تازه…" maxlength="200" required>
+    <select id="pri"><option value="low">کم</option><option value="medium" selected>متوسط</option><option value="high">زیاد</option></select>
+    <button type="submit">افزودن</button>
+  </form>
+
+  <div class="board" id="board"></div>
+
+  <footer><span>Django · SQLite · MIT © 2026 Roksana Khaleghi</span><a href="https://github.com/roxanakhaleghi67/django-/blob/main/board/models.py">کد مدل →</a></footer>
+</main>
+<script>
+const KEY="taskboard-preview-v1";
+const STATUS=[["todo","در انتظار"],["doing","در حال انجام"],["done","انجام‌شده"]];
+const PRI={low:"کم",medium:"متوسط",high:"زیاد"};
+let tasks=JSON.parse(localStorage.getItem(KEY)||"[]");
+if(!tasks.length) tasks=[
+  {id:1,title:"طراحی صفحهٔ ورود",priority:"high",status:"doing"},
+  {id:2,title:"نوشتن تست مدل",priority:"medium",status:"todo"},
+  {id:3,title:"استقرار روی سرور",priority:"low",status:"done"}
+];
+const save=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+const next=s=>STATUS[(STATUS.findIndex(x=>x[0]===s)+1)%3][0];
+function render(){
+  document.getElementById("board").innerHTML=STATUS.map(([key,label])=>{
+    const items=tasks.filter(t=>t.status===key);
+    return `<section class="col"><h2><span>${label}</span><span>${items.length}</span></h2>`+
+      (items.map(t=>`<article class="task"><div class="t">${escapeHtml(t.title)} <span class="pri ${t.priority}">${PRI[t.priority]}</span></div>
+        <div class="acts"><button class="mini" data-adv="${t.id}">جابه‌جایی ←</button><button class="mini" data-del="${t.id}">حذف</button></div></article>`).join("")
+      ||'<p style="color:var(--muted);font-size:13px">خالی است.</p>')+"</section>";
+  }).join("");
+}
+const escapeHtml=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+document.getElementById("form").addEventListener("submit",e=>{
+  e.preventDefault();const t=document.getElementById("title").value.trim();if(!t)return;
+  tasks.unshift({id:Date.now(),title:t,priority:document.getElementById("pri").value,status:"todo"});
+  save();render();document.getElementById("title").value="";
+});
+document.getElementById("board").addEventListener("click",e=>{
+  const a=e.target.closest("[data-adv]"),d=e.target.closest("[data-del]");
+  if(a){const t=tasks.find(x=>x.id===+a.dataset.adv);t.status=next(t.status);save();render();}
+  if(d){tasks=tasks.filter(x=>x.id!==+d.dataset.del);save();render();}
+});
+render();
+</script>
+</body>
+</html>
